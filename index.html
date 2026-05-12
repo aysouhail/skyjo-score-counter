@@ -1,0 +1,2754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Skyjo Score Counter</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      /* Skyjo card-inspired accents */
+      --skyjo-purple: #c084fc;
+      --skyjo-blue: #38bdf8;
+      --skyjo-green: #4ade80;
+      --skyjo-yellow: #facc15;
+      --skyjo-red: #fb7185;
+
+      --bg-1: #2a1f55;
+      --bg-2: #3d2f72;
+      --bg-3: #5b4a9e;
+      --bg-modal: #45397a;
+
+      --accent: #22d3ee;
+      --accent-2: #a78bfa;
+      --accent-warm: #fde047;
+
+      --good: #86efac;
+      --bad: #fda4af;
+      --warn: #fde047;
+
+      --text: #fefce8;
+      --muted: #d8c9f7;
+
+      --card: rgba(255, 255, 255, 0.11);
+      --card-border: rgba(255, 255, 255, 0.22);
+      --surface: rgba(62, 52, 115, 0.55);
+      --surface-2: rgba(45, 70, 100, 0.45);
+
+      --shadow: 0 16px 48px rgba(76, 29, 149, 0.28);
+      --btn-text: #1e1b4b;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background:
+        radial-gradient(1000px 720px at 0% -5%, rgba(192, 132, 252, 0.38), transparent 58%),
+        radial-gradient(880px 640px at 100% 0%, rgba(56, 189, 248, 0.32), transparent 52%),
+        radial-gradient(900px 700px at 50% 105%, rgba(250, 204, 21, 0.22), transparent 55%),
+        radial-gradient(700px 560px at 95% 85%, rgba(74, 222, 128, 0.26), transparent 52%),
+        radial-gradient(600px 480px at 5% 95%, rgba(251, 113, 133, 0.18), transparent 50%),
+        linear-gradient(168deg, #2a1f55 0%, #1f4a5c 42%, #35206a 100%);
+      background-attachment: fixed;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      padding: 24px 16px 80px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 720px;
+    }
+
+    header.brand {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    header.brand h1 {
+      margin: 0;
+      font-size: 32px;
+      letter-spacing: 0.5px;
+      background: linear-gradient(
+        100deg,
+        #fde68a 0%,
+        #86efac 22%,
+        #67e8f9 45%,
+        #c4b5fd 72%,
+        #f9a8d4 100%
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 12px rgba(192, 132, 252, 0.35));
+    }
+    header.brand p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      opacity: 0.95;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 20px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+    }
+
+    .panel + .panel { margin-top: 16px; }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 20px;
+    }
+    h3 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      color: #e9d5ff;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .row > * { flex: 1 1 0; min-width: 0; }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus {
+      border-color: var(--skyjo-blue);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.28);
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: rgba(255, 255, 255, 0.12); }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #22d3ee 0%, #4ade80 42%, #facc15 100%);
+      border-color: transparent;
+      color: var(--btn-text);
+      box-shadow: 0 4px 18px rgba(34, 211, 238, 0.25);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #67e8f9 0%, #86efac 40%, #fde047 100%);
+      box-shadow: 0 6px 22px rgba(250, 204, 21, 0.22);
+    }
+
+    .btn-ghost {
+      background: transparent;
+    }
+
+    .btn-danger {
+      background: rgba(251, 113, 133, 0.2);
+      border-color: rgba(251, 113, 133, 0.45);
+      color: #ffe4e6;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      justify-content: space-between;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+    .actions > * { flex: 1 1 auto; }
+
+    .player-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .player-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .player-row .badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #22d3ee, #a78bfa);
+      color: var(--btn-text);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* Scoreboard */
+    .scoreboard {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .score-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--card-border);
+      background: var(--surface);
+      transition: transform 0.1s;
+    }
+    .score-card.eliminated {
+      opacity: 0.6;
+      background: rgba(251, 113, 133, 0.12);
+      border-color: rgba(251, 113, 133, 0.35);
+    }
+    .score-card.winner {
+      background: linear-gradient(135deg, rgba(134, 239, 172, 0.35), rgba(56, 189, 248, 0.22), rgba(250, 204, 21, 0.15));
+      border-color: rgba(250, 204, 21, 0.55);
+      box-shadow: 0 0 24px rgba(74, 222, 128, 0.2);
+    }
+    .score-card .name {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 600;
+    }
+    .score-card .total {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+    .score-card .meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-weight: 400;
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .status-pill.alive { background: rgba(134, 239, 172, 0.28); color: #dcfce7; }
+    .status-pill.dead { background: rgba(251, 113, 133, 0.25); color: #ffe4e6; }
+    .status-pill.warn { background: rgba(250, 204, 21, 0.28); color: #422006; }
+
+    /* History table */
+    .history-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin-top: 8px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+    }
+    table.history {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      min-width: 320px;
+    }
+    table.history th, table.history td {
+      padding: 10px 12px;
+      text-align: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      white-space: nowrap;
+    }
+    table.history th {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ddd6fe;
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    table.history td.name { text-align: left; font-weight: 600; }
+    table.history tr.eliminated td { color: var(--muted); }
+
+    /* Round entry */
+    .round-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--card-border);
+    }
+    .round-row .pname {
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .round-row .pname span.nm {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .round-row input[type="number"] {
+      width: 92px;
+      text-align: center;
+      font-weight: 700;
+    }
+    .round-first-wrap {
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--card-border);
+    }
+    .round-first-label {
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    .round-first-radios {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+    }
+    .round-first-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text);
+    }
+    .round-first-option input {
+      accent-color: var(--accent);
+    }
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Photo modal */
+    .modal-back {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 25, 85, 0.68);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    #reset-confirm-back {
+      z-index: 70;
+    }
+    #reset-confirm-text {
+      white-space: pre-line;
+    }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: linear-gradient(180deg, var(--bg-modal) 0%, var(--bg-2) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .modal h2 { margin-bottom: 6px; }
+    .modal .sub { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+    .preview-wrap {
+      border-radius: 12px;
+      overflow: visible;
+      border: 1px dashed var(--card-border);
+      min-height: 160px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      background: rgba(45, 55, 95, 0.35);
+      margin-bottom: 8px;
+      position: relative;
+    }
+    .preview-stage {
+      position: relative;
+      width: 100%;
+      min-height: 140px;
+      overflow: hidden;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #1e2a5c 0%, #2d1f4a 100%);
+      touch-action: none;
+      user-select: none;
+    }
+    .preview-stage.hidden {
+      display: none;
+    }
+    .preview-pan-layer {
+      position: relative;
+      width: 100%;
+      z-index: 1;
+      transform-origin: 50% 50%;
+      will-change: transform;
+    }
+    .preview-pan-layer img {
+      position: relative;
+      display: block;
+      width: 100%;
+      height: auto;
+      max-width: none;
+      max-height: none;
+    }
+    .preview-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 0 2px;
+    }
+    .preview-toolbar.hidden {
+      display: none;
+    }
+    .preview-toolbar input[type="range"] {
+      flex: 1 1 120px;
+      min-width: 100px;
+    }
+    .toolbar-grid-edit {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 100%;
+      min-width: 200px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .toolbar-grid-edit input {
+      accent-color: var(--accent);
+    }
+    .preview-toolbar .preview-rotate-btn {
+      font-size: 13px;
+      padding: 8px 10px;
+      white-space: nowrap;
+    }
+    .preview-hint {
+      margin: 4px 2px 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .preview-hint.hidden {
+      display: none;
+    }
+    .grid-overlay {
+      position: absolute;
+      z-index: 2;
+      pointer-events: none;
+      display: none;
+      gap: 0;
+      box-sizing: border-box;
+    }
+    .grid-overlay.editing {
+      pointer-events: auto;
+    }
+    .grid-overlay.editing .grid-cell {
+      cursor: move;
+    }
+    .grid-cell-val {
+      pointer-events: none;
+      position: relative;
+      z-index: 1;
+    }
+    .grid-overlay .grid-cell .cell-grip {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 20px;
+      height: 20px;
+      background: linear-gradient(135deg, transparent 50%, rgba(56, 189, 248, 0.95) 50%);
+      cursor: nwse-resize;
+      pointer-events: none;
+      z-index: 2;
+      border-radius: 0 0 2px 0;
+    }
+    .grid-overlay.editing .cell-grip {
+      pointer-events: auto;
+    }
+    .grid-overlay .grid-cell {
+      position: absolute;
+      box-sizing: border-box;
+      border: 1.5px solid rgba(125, 211, 252, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: clamp(10px, 3.2vw, 18px);
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 6px rgba(0, 0, 0, 0.6);
+      transition: background 0.2s, border-color 0.2s, transform 0.08s;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .grid-overlay .grid-cell:hover {
+      transform: scale(1.04);
+      filter: brightness(1.15);
+    }
+    .grid-overlay .grid-cell.ok {
+      border-color: rgba(134, 239, 172, 0.95);
+      box-shadow: inset 0 0 0 1px rgba(134, 239, 172, 0.5);
+    }
+    .grid-overlay .grid-cell.miss {
+      border-color: rgba(251, 113, 133, 0.95);
+      box-shadow: inset 0 0 0 1px rgba(251, 113, 133, 0.6);
+    }
+    .empty-hint {
+      color: var(--muted);
+      padding: 28px 16px;
+      text-align: center;
+      font-size: 14px;
+    }
+    .progress {
+      height: 8px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 12px;
+      display: none;
+    }
+    .progress .bar {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, #22d3ee, #4ade80, #facc15, #f472b6);
+      transition: width 0.2s;
+    }
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .slot {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 22px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s, border-color 0.15s;
+      padding: 0;
+    }
+    .slot:hover { transform: translateY(-1px); border-color: rgba(255,255,255,0.25); }
+    .slot:active { transform: translateY(0); }
+    .slot.missing {
+      color: var(--muted);
+      border-style: dashed;
+      font-size: 20px;
+    }
+    .slot.color-red    { background: rgba(251, 113, 133, 0.32); border-color: rgba(251, 113, 133, 0.55); }
+    .slot.color-yellow { background: rgba(250, 204, 21, 0.3);  border-color: rgba(250, 204, 21, 0.55); }
+    .slot.color-green  { background: rgba(74, 222, 128, 0.3);  border-color: rgba(134, 239, 172, 0.55); }
+    .slot.color-blue   { background: rgba(56, 189, 248, 0.3);  border-color: rgba(125, 211, 252, 0.55); }
+    .slot.color-purple { background: rgba(192, 132, 252, 0.3);  border-color: rgba(216, 180, 254, 0.55); }
+    .slot .idx {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      opacity: 0.75;
+    }
+
+    .clear-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      justify-content: flex-end;
+    }
+
+    /* Cell value picker */
+    .picker-back {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 25, 85, 0.72);
+      backdrop-filter: blur(6px);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .picker {
+      width: 100%;
+      max-width: 360px;
+      background: linear-gradient(180deg, var(--bg-modal), var(--bg-2));
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .picker h3 { color: var(--text); text-transform: none; letter-spacing: 0; font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+    .picker .picker-sub { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    .picker-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .picker-btn {
+      padding: 14px 0;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      font-size: 20px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .picker-btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .picker-btn.selected {
+      background: linear-gradient(135deg, #22d3ee 0%, #4ade80 50%, #facc15 100%);
+      color: var(--btn-text);
+      border-color: transparent;
+    }
+    .picker-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: space-between;
+    }
+    .picker-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .picker-toggle input { accent-color: var(--accent); }
+
+    .sum-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.15), rgba(250, 204, 21, 0.12));
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      font-weight: 700;
+    }
+    .sum-line .label { color: var(--muted); font-weight: 500; }
+    .sum-line .val { font-size: 22px; }
+
+    .winner-banner {
+      text-align: center;
+      padding: 24px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.28), rgba(134, 239, 172, 0.28), rgba(56, 189, 248, 0.22));
+      border: 1px solid rgba(250, 204, 21, 0.5);
+      margin-bottom: 16px;
+      box-shadow: 0 8px 32px rgba(192, 132, 252, 0.2);
+    }
+    .winner-banner h2 { font-size: 28px; margin: 0 0 4px; }
+    .winner-banner p { margin: 0; color: var(--muted); }
+    .crown {
+      font-size: 36px;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .small-muted { color: var(--muted); font-size: 12px; margin-top: 6px; }
+
+    .hidden { display: none !important; }
+
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .pill.active {
+      background: linear-gradient(135deg, #22d3ee, #c084fc);
+      color: var(--btn-text);
+      border-color: transparent;
+    }
+
+    @media (min-width: 600px) {
+      .player-list { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="brand">
+      <h1>Skyjo Score Counter</h1>
+      <p>Track scores · Snap a photo · Stay in the game</p>
+    </header>
+
+    <!-- SCREEN 1: SETUP -->
+    <section id="screen-setup" class="panel">
+      <h2>Game setup</h2>
+
+      <div class="stack">
+        <div>
+          <label>Number of players</label>
+          <div class="pill-row" id="player-count-pills">
+            <button class="pill" data-count="2">2</button>
+            <button class="pill active" data-count="3">3</button>
+            <button class="pill" data-count="4">4</button>
+            <button class="pill" data-count="5">5</button>
+            <button class="pill" data-count="6">6</button>
+            <button class="pill" data-count="7">7</button>
+            <button class="pill" data-count="8">8</button>
+          </div>
+        </div>
+
+        <div>
+          <label>Losing score (a player is out when reaching it)</label>
+          <input type="number" id="threshold" value="100" min="20" step="5" />
+        </div>
+
+        <div>
+          <h3>Player names</h3>
+          <div id="name-inputs" class="player-list"></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="start-btn" class="btn-primary">Start game →</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: GAME -->
+    <section id="screen-game" class="panel hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <h2 id="round-title" style="margin:0;">Round 1</h2>
+        <span id="threshold-pill" class="status-pill warn">Lose at 100</span>
+      </div>
+
+      <div id="winner-banner" class="winner-banner hidden">
+        <span class="crown">👑</span>
+        <h2 id="winner-name">Winner</h2>
+        <p>is the last one standing!</p>
+      </div>
+
+      <h3 style="margin-top:18px;">Standings</h3>
+      <div id="scoreboard" class="scoreboard"></div>
+
+      <h3 style="margin-top:18px;">Round history</h3>
+      <div class="history-wrap">
+        <table class="history" id="history-table">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <button id="end-round-btn" class="btn-primary">End round &amp; enter scores</button>
+        <button id="undo-btn" class="btn-ghost" disabled>Undo last round</button>
+        <button id="reset-btn" class="btn-danger">New game</button>
+      </div>
+    </section>
+
+    <!-- NEW GAME: must confirm before leaving game screen -->
+    <div id="reset-confirm-back" class="modal-back hidden">
+      <div class="modal" style="max-width: 420px;">
+        <h2>New game</h2>
+        <p class="sub" id="reset-confirm-text"></p>
+        <div class="actions" style="margin-top: 4px;">
+          <button type="button" class="btn-ghost" id="reset-confirm-cancel">Cancel</button>
+          <button type="button" class="btn-danger" id="reset-confirm-leave">Leave &amp; go to setup</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROUND ENTRY MODAL -->
+    <div id="round-modal" class="modal-back hidden">
+      <div class="modal">
+        <h2 id="round-modal-title">Enter scores · Round 1</h2>
+        <p class="sub">Type each player’s round score, or tap 📷 to scan cards. Pick who finished first — if they are not the only player with the lowest score this round, <strong>their</strong> round score is doubled (never when that score is negative; others stay as entered).</p>
+        <div id="round-first-finish-wrap" class="round-first-wrap">
+          <div class="round-first-label">Who finished the round first?</div>
+          <div id="round-first-finish-radios" class="round-first-radios"></div>
+        </div>
+        <div id="round-entries" class="stack"></div>
+        <div class="actions">
+          <button class="btn-ghost" id="round-cancel">Cancel</button>
+          <button class="btn-primary" id="round-confirm">Confirm round</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHOTO MODAL -->
+    <div id="photo-modal" class="modal-back hidden">
+      <div class="modal">
+        <h2 id="photo-title">Scan cards</h2>
+        <p class="sub">Take a clear, well-lit photo of the player's 3×4 grid. Numbers should be readable.</p>
+
+        <div class="preview-wrap" id="preview-wrap">
+          <div class="empty-hint" id="empty-hint">No photo yet</div>
+          <div class="preview-stage hidden" id="preview-stage">
+            <div class="preview-pan-layer" id="preview-pan-layer">
+              <img id="preview-img" class="hidden" alt="preview" />
+            </div>
+            <div id="grid-overlay" class="grid-overlay"></div>
+          </div>
+        </div>
+        <div class="preview-toolbar hidden" id="preview-toolbar">
+          <button type="button" class="zoom-btn btn-ghost" id="preview-zoom-out" title="Zoom out">−</button>
+          <input type="range" id="preview-zoom-range" min="50" max="400" value="100" title="Zoom" />
+          <button type="button" class="zoom-btn btn-ghost" id="preview-zoom-in" title="Zoom in">+</button>
+          <button type="button" class="btn-ghost" id="preview-reset-view" title="Reset pan and zoom">Reset view</button>
+          <button type="button" class="btn-ghost preview-rotate-btn" id="preview-rotate-ccw" title="Rotate 90° counter-clockwise">⟲ −90°</button>
+          <button type="button" class="btn-ghost preview-rotate-btn" id="preview-rotate-cw" title="Rotate 90° clockwise">+90° ⟳</button>
+          <label class="toolbar-grid-edit"><input type="checkbox" id="grid-edit-toggle" /> Adjust each cell</label>
+          <button type="button" class="btn-ghost" id="grid-cell-snap" title="Re-detect each card in its slot and align the frames">Snap to cards</button>
+          <button type="button" class="btn-ghost" id="grid-cell-reset" title="Reset per-card frames to the default grid">Reset cells</button>
+        </div>
+        <p class="preview-hint hidden" id="preview-hint">Drag to pan · wheel or slider to zoom · −90° / +90° to straighten the deck. After a photo loads, each frame snaps to the card in its slot (use “Snap to cards” to try again). Turn on “Adjust each cell” to drag or resize manually. Re-scan runs 1s after you stop adjusting.</p>
+
+        <div class="row">
+          <button id="take-photo" class="btn-primary">📷 Take / choose photo</button>
+        </div>
+        <input id="file-input" type="file" accept="image/*" capture="environment" class="hidden" />
+
+        <div class="progress" id="ocr-progress"><div class="bar" id="ocr-bar"></div></div>
+        <div id="ocr-status" class="small-muted"></div>
+
+        <h3 style="margin-top:14px;">Cards (tap any slot to set or fix it)</h3>
+        <div id="chip-list" class="slot-grid"></div>
+        <div class="clear-row">
+          <button id="clear-cards-btn" class="btn-ghost">Clear all</button>
+        </div>
+
+        <div class="sum-line">
+          <span class="label">Round total</span>
+          <span class="val" id="sum-val">0</span>
+        </div>
+
+        <div class="actions">
+          <button id="photo-cancel" class="btn-ghost">Cancel</button>
+          <button id="photo-apply" class="btn-primary">Use this score</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- State ----------
+    const state = {
+      threshold: 100,
+      players: [],     // [{name, scores: number[], eliminated, eliminatedRound}]
+      round: 1,
+      finished: false,
+      winnerIndex: null,
+      /** Per completed round: index of player who finished first (among actives that round). */
+      roundFirstFinisher: [],
+      /** Per completed round: true if the first finisher’s score was doubled (penalty: not unique lowest, and round score ≥ 0). */
+      roundWasDoubled: [],
+    };
+
+    // ---------- Helpers ----------
+    const $ = (id) => document.getElementById(id);
+    const el = (tag, attrs = {}, ...children) => {
+      const e = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (k === 'class') e.className = v;
+        else if (k === 'html') e.innerHTML = v;
+        else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+        else if (v !== null && v !== undefined) e.setAttribute(k, v);
+      }
+      for (const c of children) {
+        if (c == null) continue;
+        e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+      }
+      return e;
+    };
+    const totalOf = (p) => p.scores.reduce((a, b) => a + b, 0);
+    const initials = (name) => (name || '?').trim().slice(0, 2).toUpperCase();
+
+    // ---------- Setup screen ----------
+    let pendingCount = 3;
+    function renderNameInputs() {
+      const container = $('name-inputs');
+      container.innerHTML = '';
+      for (let i = 0; i < pendingCount; i++) {
+        const def = `Player ${i + 1}`;
+        const wrap = el('div', { class: 'player-row' },
+          el('div', { class: 'badge' }, String(i + 1)),
+          el('input', {
+            type: 'text',
+            id: `pname-${i}`,
+            value: def,
+            placeholder: def,
+            maxlength: '20',
+          })
+        );
+        container.appendChild(wrap);
+      }
+    }
+    document.querySelectorAll('#player-count-pills .pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#player-count-pills .pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        pendingCount = parseInt(btn.dataset.count, 10);
+        renderNameInputs();
+      });
+    });
+    renderNameInputs();
+
+    $('start-btn').addEventListener('click', () => {
+      const threshold = Math.max(1, parseInt($('threshold').value, 10) || 100);
+      const players = [];
+      for (let i = 0; i < pendingCount; i++) {
+        const v = ($(`pname-${i}`).value || '').trim() || `Player ${i + 1}`;
+        players.push({ name: v, scores: [], eliminated: false, eliminatedRound: null });
+      }
+      state.threshold = threshold;
+      state.players = players;
+      state.round = 1;
+      state.finished = false;
+      state.winnerIndex = null;
+      state.roundFirstFinisher = [];
+      state.roundWasDoubled = [];
+      $('screen-setup').classList.add('hidden');
+      $('screen-game').classList.remove('hidden');
+      renderGame();
+    });
+
+    // ---------- Game screen ----------
+    function renderGame() {
+      $('round-title').textContent = state.finished
+        ? 'Game finished'
+        : `Round ${state.round}`;
+      $('threshold-pill').textContent = `Lose at ${state.threshold}`;
+
+      // winner banner
+      const banner = $('winner-banner');
+      if (state.finished && state.winnerIndex != null) {
+        banner.classList.remove('hidden');
+        $('winner-name').textContent = state.players[state.winnerIndex].name;
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      // scoreboard (sorted: alive first by lowest total, then eliminated by elim order)
+      const sb = $('scoreboard');
+      sb.innerHTML = '';
+      const indexed = state.players.map((p, i) => ({ p, i, total: totalOf(p) }));
+      indexed.sort((a, b) => {
+        if (a.p.eliminated !== b.p.eliminated) return a.p.eliminated ? 1 : -1;
+        return a.total - b.total;
+      });
+      for (const { p, i, total } of indexed) {
+        const meta = p.eliminated
+          ? `Eliminated · Round ${p.eliminatedRound}`
+          : `${state.threshold - total} pts to go`;
+        const statusPill = p.eliminated
+          ? el('span', { class: 'status-pill dead' }, 'Out')
+          : (state.finished && i === state.winnerIndex
+              ? el('span', { class: 'status-pill alive' }, 'Winner')
+              : el('span', { class: 'status-pill alive' }, 'In'));
+        const cardCls = 'score-card' + (p.eliminated ? ' eliminated' : '') + (state.finished && i === state.winnerIndex ? ' winner' : '');
+        const card = el('div', { class: cardCls },
+          el('div', { class: 'name' },
+            el('div', { class: 'badge' }, initials(p.name)),
+            el('div', {},
+              el('div', {}, p.name),
+              el('div', { class: 'meta' }, meta)
+            )
+          ),
+          el('div', { style: 'text-align:right;' },
+            el('div', { class: 'total' }, String(total)),
+            statusPill
+          )
+        );
+        sb.appendChild(card);
+      }
+
+      // history table
+      const thead = $('history-table').querySelector('thead');
+      const tbody = $('history-table').querySelector('tbody');
+      const rounds = state.players.reduce((m, p) => Math.max(m, p.scores.length), 0);
+      thead.innerHTML = '';
+      const headRow = el('tr');
+      headRow.appendChild(el('th', { class: 'name' }, 'Player'));
+      for (let r = 1; r <= rounds; r++) headRow.appendChild(el('th', {}, `R${r}`));
+      headRow.appendChild(el('th', {}, 'Total'));
+      thead.appendChild(headRow);
+      tbody.innerHTML = '';
+      if (rounds === 0) {
+        const tr = el('tr');
+        tr.appendChild(el('td', { colspan: '2', class: 'name', style: 'text-align:center;color:var(--muted);padding:14px;' },
+          'No rounds played yet.'));
+        tbody.appendChild(tr);
+      } else {
+        state.players.forEach((p, idx) => {
+          const tr = el('tr', { class: p.eliminated ? 'eliminated' : '' });
+          tr.appendChild(el('td', { class: 'name' }, p.name));
+          for (let r = 0; r < rounds; r++) {
+            const v = p.scores[r];
+            const firstFin = state.roundFirstFinisher[r];
+            const doubledFirst = state.roundWasDoubled[r] && idx === firstFin;
+            const cellText = v == null ? '—' : (doubledFirst ? `${v} ×2` : String(v));
+            tr.appendChild(el('td', {}, cellText));
+          }
+          tr.appendChild(el('td', { style: 'font-weight:700;' }, String(totalOf(p))));
+          tbody.appendChild(tr);
+        });
+      }
+
+      $('end-round-btn').disabled = state.finished;
+      $('undo-btn').disabled = rounds === 0;
+    }
+
+    $('reset-btn').addEventListener('click', () => {
+      const text = state.finished
+        ? 'Go back to setup and start a new session?\n\nYou can choose new players and a new loss limit. This does not clear your browser — it only leaves this game view.'
+        : 'This game is not finished yet.\n\nLeave and go to setup? All scores and progress for this game will be discarded.';
+      $('reset-confirm-text').textContent = text;
+      $('reset-confirm-back').classList.remove('hidden');
+    });
+    $('reset-confirm-cancel').addEventListener('click', () => {
+      $('reset-confirm-back').classList.add('hidden');
+    });
+    $('reset-confirm-leave').addEventListener('click', () => {
+      $('reset-confirm-back').classList.add('hidden');
+      $('screen-game').classList.add('hidden');
+      $('screen-setup').classList.remove('hidden');
+    });
+    $('reset-confirm-back').addEventListener('click', (e) => {
+      if (e.target.id === 'reset-confirm-back') $('reset-confirm-back').classList.add('hidden');
+    });
+
+    $('undo-btn').addEventListener('click', () => {
+      const rounds = state.players.reduce((m, p) => Math.max(m, p.scores.length), 0);
+      if (rounds === 0) return;
+      if (!confirm('Undo the last round?')) return;
+      state.players.forEach(p => {
+        if (p.scores.length >= rounds) p.scores.pop();
+        if (p.eliminated && p.eliminatedRound === rounds) {
+          p.eliminated = false;
+          p.eliminatedRound = null;
+        }
+      });
+      if (state.roundFirstFinisher.length) state.roundFirstFinisher.pop();
+      if (state.roundWasDoubled.length) state.roundWasDoubled.pop();
+      state.round = Math.max(1, state.round - 1);
+      state.finished = false;
+      state.winnerIndex = null;
+      renderGame();
+    });
+
+    // ---------- Round entry modal ----------
+    let entryValues = {}; // { playerIndex: number }
+
+    $('end-round-btn').addEventListener('click', openRoundModal);
+    $('round-cancel').addEventListener('click', () => $('round-modal').classList.add('hidden'));
+    $('round-confirm').addEventListener('click', confirmRound);
+
+    function openRoundModal() {
+      if (state.finished) return;
+      entryValues = {};
+      $('round-modal-title').textContent = `Enter scores · Round ${state.round}`;
+      const activePlayers = state.players.map((p, i) => ({ p, i })).filter((x) => !x.p.eliminated);
+      const radioWrap = $('round-first-finish-radios');
+      radioWrap.innerHTML = '';
+      activePlayers.forEach(({ p, i }, idx) => {
+        const inpId = `rff-${i}`;
+        const input = el('input', {
+          type: 'radio',
+          name: 'round-first-finish',
+          value: String(i),
+          id: inpId,
+        });
+        if (idx === 0) input.checked = true;
+        radioWrap.appendChild(
+          el('label', { class: 'round-first-option', for: inpId }, input, el('span', {}, p.name)),
+        );
+      });
+
+      const wrap = $('round-entries');
+      wrap.innerHTML = '';
+      state.players.forEach((p, i) => {
+        if (p.eliminated) return;
+        const input = el('input', {
+          type: 'number',
+          id: `entry-${i}`,
+          step: '1',
+          inputmode: 'numeric',
+          placeholder: '0',
+        });
+        input.addEventListener('input', () => {
+          entryValues[i] = input.value === '' ? null : parseInt(input.value, 10);
+        });
+        const cam = el('button', { class: 'icon-btn', title: 'Scan cards' }, '📷');
+        cam.addEventListener('click', () => openPhotoModal(i, (sum) => {
+          input.value = String(sum);
+          entryValues[i] = sum;
+        }));
+        const row = el('div', { class: 'round-row' },
+          el('div', { class: 'pname' },
+            el('div', { class: 'badge' }, initials(p.name)),
+            el('span', { class: 'nm' }, p.name)
+          ),
+          input,
+          cam,
+        );
+        wrap.appendChild(row);
+      });
+      $('round-modal').classList.remove('hidden');
+    }
+
+    function uniqueLowestRoundScorePlayer(roundScores) {
+      if (!roundScores.length) return null;
+      const min = Math.min(...roundScores.map((x) => x.num));
+      const tied = roundScores.filter((x) => x.num === min);
+      if (tied.length !== 1) return null;
+      return tied[0].i;
+    }
+
+    function confirmRound() {
+      const activePlayers = state.players.map((p, i) => ({ p, i })).filter(x => !x.p.eliminated);
+      if (!activePlayers.length) {
+        $('round-modal').classList.add('hidden');
+        return;
+      }
+      const picked = document.querySelector('input[name="round-first-finish"]:checked');
+      if (!picked) return;
+      const firstIdx = parseInt(picked.value, 10);
+      if (!activePlayers.some((x) => x.i === firstIdx)) return;
+
+      const roundScores = activePlayers.map(({ i }) => {
+        const v = entryValues[i];
+        const num = (v == null || Number.isNaN(v)) ? 0 : v;
+        return { i, num };
+      });
+      const uniqueMinPlayer = uniqueLowestRoundScorePlayer(roundScores);
+      const firstRow = roundScores.find((x) => x.i === firstIdx);
+      const firstBase = firstRow ? firstRow.num : 0;
+      const wouldDouble = uniqueMinPlayer === null || firstIdx !== uniqueMinPlayer;
+      const applyDouble = wouldDouble && firstBase >= 0;
+
+      const totalsBefore = state.players.map((p) => totalOf(p));
+      const warnLevel = state.threshold * 0.8;
+
+      for (const { i } of activePlayers) {
+        const row = roundScores.find((x) => x.i === i);
+        const base = row ? row.num : 0;
+        const mult = applyDouble && i === firstIdx ? 2 : 1;
+        state.players[i].scores.push(base * mult);
+      }
+      state.roundFirstFinisher.push(firstIdx);
+      state.roundWasDoubled.push(applyDouble);
+
+      const newlyEliminatedNames = [];
+      state.players.forEach((p, i) => {
+        if (!p.eliminated && totalOf(p) >= state.threshold) {
+          newlyEliminatedNames.push(p.name);
+          p.eliminated = true;
+          p.eliminatedRound = state.round;
+        }
+      });
+
+      const crossed80Names = [];
+      state.players.forEach((p, i) => {
+        if (p.eliminated) return;
+        const before = totalsBefore[i];
+        const after = totalOf(p);
+        if (before < warnLevel && after >= warnLevel) {
+          crossed80Names.push(p.name);
+        }
+      });
+
+      // Check winner: last one not eliminated
+      const alive = state.players.map((p, i) => ({ p, i })).filter(x => !x.p.eliminated);
+      if (alive.length <= 1) {
+        state.finished = true;
+        if (alive.length === 1) {
+          state.winnerIndex = alive[0].i;
+        } else {
+          // Tie edge case: pick the lowest total among those eliminated this very round
+          const lastRound = state.round;
+          const candidates = state.players
+            .map((p, i) => ({ p, i }))
+            .filter(x => x.p.eliminatedRound === lastRound);
+          candidates.sort((a, b) => totalOf(a.p) - totalOf(b.p));
+          state.winnerIndex = candidates.length ? candidates[0].i : 0;
+        }
+      } else {
+        state.round += 1;
+      }
+      $('round-modal').classList.add('hidden');
+      renderGame();
+
+      const T = state.threshold;
+      setTimeout(() => {
+        if (newlyEliminatedNames.length === 1) {
+          alert(
+            `${newlyEliminatedNames[0]} is out — they reached or passed the loss limit (${T} points).`
+          );
+        } else if (newlyEliminatedNames.length > 1) {
+          alert(
+            `Eliminated this round (reached ${T} points):\n\n${newlyEliminatedNames.map((n) => `• ${n}`).join('\n')}`
+          );
+        }
+        if (crossed80Names.length) {
+          const list = crossed80Names.length === 1
+            ? crossed80Names[0]
+            : crossed80Names.join(', ');
+          const atLeast = Number.isInteger(warnLevel) ? String(warnLevel) : warnLevel.toFixed(1);
+          alert(
+            `${list} reached at least ${atLeast} points (80% of the ${T} loss limit).\n\n` +
+            `Still in the game — but one more bad round could mean elimination.`
+          );
+        }
+      }, 60);
+    }
+
+    // ---------- Photo / OCR modal ----------
+    const VALID_CARDS = [-2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    const CELL_COUNT = 12;
+    let photoCallback = null;
+    // Slot-based model: one entry per cell of the 3×4 grid.
+    let detectedCards = new Array(CELL_COUNT).fill(null); // (number|null)[]
+    let slotColors    = new Array(CELL_COUNT).fill(null); // (string|null)[]
+
+    $('take-photo').addEventListener('click', () => $('file-input').click());
+    $('file-input').addEventListener('change', handlePhoto);
+    $('photo-cancel').addEventListener('click', () => $('photo-modal').classList.add('hidden'));
+    $('photo-apply').addEventListener('click', () => {
+      const filled = detectedCards.filter(v => v !== null);
+      const sum = filled.reduce((a, b) => a + b, 0);
+      if (filled.length < CELL_COUNT) {
+        const missing = CELL_COUNT - filled.length;
+        if (!confirm(
+          `${missing} card${missing === 1 ? ' is' : 's are'} still unset.\n\n` +
+          `Use partial score of ${sum} anyway?`
+        )) return;
+      }
+      if (photoCallback) photoCallback(sum);
+      $('photo-modal').classList.add('hidden');
+    });
+    $('clear-cards-btn').addEventListener('click', () => {
+      detectedCards = new Array(CELL_COUNT).fill(null);
+      // Note: keep slotColors so the color tints remain after a "Clear all"
+      // — only the OCR-detected values are reset.
+      renderChips();
+      // Repaint the grid overlay too.
+      for (let i = 0; i < CELL_COUNT; i++) markCellResult(i, null, slotColors[i]);
+    });
+
+    function openPhotoModal(playerIndex, cb) {
+      photoCallback = cb;
+      detectedCards = new Array(CELL_COUNT).fill(null);
+      slotColors    = new Array(CELL_COUNT).fill(null);
+      $('photo-title').textContent = `Scan cards · ${state.players[playerIndex].name}`;
+      const pi = $('preview-img');
+      if (pi) {
+        if (pi.dataset.blobUrl) {
+          URL.revokeObjectURL(pi.dataset.blobUrl);
+          delete pi.dataset.blobUrl;
+        }
+        pi.classList.add('hidden');
+        pi.src = '';
+      }
+      photoOrientationCache = null;
+      photoRotationDeg = 0;
+      $('empty-hint').classList.remove('hidden');
+      $('preview-stage').classList.add('hidden');
+      $('preview-toolbar').classList.add('hidden');
+      $('preview-hint').classList.add('hidden');
+      previewOcrLayout = { bbox: null, masterW: 0, masterH: 0 };
+      previewFirstOcrFinished = false;
+      resetPreviewView();
+      $('ocr-status').textContent = '';
+      $('ocr-progress').style.display = 'none';
+      $('ocr-bar').style.width = '0%';
+      const overlay = $('grid-overlay');
+      if (overlay) { overlay.style.display = 'none'; overlay.innerHTML = ''; overlay.classList.remove('editing'); }
+      gridEditMode = false;
+      resetGridCellAdjust();
+      const gridToggle = $('grid-edit-toggle');
+      if (gridToggle) gridToggle.checked = false;
+      $('file-input').value = '';
+      renderChips();
+      $('photo-modal').classList.remove('hidden');
+    }
+
+    function setSlotValue(idx, value) {
+      detectedCards[idx] = value;
+      markCellResult(idx, value, slotColors[idx]);
+      renderChips();
+    }
+
+    function renderChips() {
+      const wrap = $('chip-list');
+      wrap.innerHTML = '';
+      for (let i = 0; i < CELL_COUNT; i++) {
+        const v = detectedCards[i];
+        const color = slotColors[i];
+        const cls =
+          'slot' +
+          (v === null ? ' missing' : '') +
+          (color ? ` color-${color}` : '');
+        const btn = el('button', {
+          class: cls,
+          type: 'button',
+          title: color
+            ? `Color: ${color}. Tap to ${v === null ? 'set' : 'change'}.`
+            : 'Tap to set value',
+        },
+          el('span', { class: 'idx' }, String(i + 1)),
+          v === null ? '?' : String(v),
+        );
+        btn.addEventListener('click', () => openCellPicker(i));
+        wrap.appendChild(btn);
+      }
+      const filled = detectedCards.filter(v => v !== null);
+      const sum = filled.reduce((a, b) => a + b, 0);
+      $('sum-val').textContent = String(sum);
+      $('photo-apply').textContent =
+        filled.length === CELL_COUNT
+          ? `Use this score (${sum})`
+          : `Use score · ${filled.length}/${CELL_COUNT} set (${sum})`;
+    }
+
+    // Open a quick value picker for a single cell, showing only the values
+    // legal for that cell's detected card color (a huge UX boost when OCR
+    // can't read every digit).
+    function openCellPicker(idx) {
+      const color = slotColors[idx];
+      const colorLegal = color && COLOR_VALUES[color] ? COLOR_VALUES[color] : null;
+      const current = detectedCards[idx];
+
+      const back = el('div', { class: 'picker-back' });
+      const panel = el('div', { class: 'picker' });
+
+      const title = `Card #${idx + 1}` + (color ? ` · ${color}` : '');
+      const sub = el('p', { class: 'picker-sub' }, '');
+
+      function updateSub(useAll) {
+        if (!colorLegal) {
+          sub.textContent = 'Pick any Skyjo value.';
+          return;
+        }
+        if (useAll) {
+          sub.textContent = 'Showing all values — use this when the detected color was wrong.';
+        } else {
+          sub.textContent =
+            `${color.charAt(0).toUpperCase() + color.slice(1)} cards are usually ${colorLegal.join(', ')}. ` +
+            `Enable “wrong color” below to pick any value (e.g. 9 on a misread green).`;
+        }
+      }
+
+      panel.appendChild(el('h3', {}, title));
+      updateSub(false);
+      panel.appendChild(sub);
+
+      const toggleLabel = el('label', { class: 'picker-toggle' },
+        el('input', { type: 'checkbox' }),
+        document.createTextNode('Wrong color — show all Skyjo values'),
+      );
+      const wrongCb = toggleLabel.querySelector('input');
+      panel.appendChild(toggleLabel);
+
+      const grid = el('div', { class: 'picker-grid' });
+      panel.appendChild(grid);
+
+      function fillGrid(useAll) {
+        grid.innerHTML = '';
+        const values = useAll ? VALID_CARDS.slice() : (colorLegal || VALID_CARDS.slice());
+        for (const v of values) {
+          const b = el('button', {
+            class: 'picker-btn' + (current === v ? ' selected' : ''),
+            type: 'button',
+          }, String(v));
+          b.addEventListener('click', () => {
+            setSlotValue(idx, v);
+            if (back.parentNode) back.parentNode.removeChild(back);
+          });
+          grid.appendChild(b);
+        }
+      }
+
+      fillGrid(false);
+      wrongCb.addEventListener('change', () => {
+        const useAll = wrongCb.checked;
+        updateSub(useAll);
+        fillGrid(useAll);
+      });
+
+      const actions = el('div', { class: 'picker-actions' });
+      const clearBtn = el('button', { class: 'btn-ghost', type: 'button' }, 'Clear (?)');
+      clearBtn.addEventListener('click', () => {
+        setSlotValue(idx, null);
+        if (back.parentNode) back.parentNode.removeChild(back);
+      });
+      const cancelBtn = el('button', { class: 'btn-ghost', type: 'button' }, 'Close');
+      cancelBtn.addEventListener('click', () => {
+        if (back.parentNode) back.parentNode.removeChild(back);
+      });
+      actions.appendChild(clearBtn);
+      actions.appendChild(cancelBtn);
+      panel.appendChild(actions);
+
+      back.appendChild(panel);
+      back.addEventListener('click', (e) => {
+        if (e.target === back && back.parentNode) back.parentNode.removeChild(back);
+      });
+      document.body.appendChild(back);
+    }
+
+    // ---------- OCR (cell-by-cell on a detected 3x4 grid) ----------
+
+    const GRID_ROWS = 3;
+    const GRID_COLS = 4;
+    let tesseractWorker = null;
+
+    // Skyjo card background colors → the only values that card can possibly be.
+    const COLOR_VALUES = {
+      purple: [-2, -1],
+      blue:   [0],
+      green:  [1, 2, 3, 4],
+      yellow: [5, 6, 7, 8],
+      red:    [9, 10, 11, 12],
+    };
+    // Tint colors for the grid overlay so the user can see what we classified.
+    const COLOR_TINTS = {
+      purple: 'rgba(192, 132, 252, 0.38)',
+      blue:   'rgba(56, 189, 248, 0.38)',
+      green:  'rgba(134, 239, 172, 0.38)',
+      yellow: 'rgba(250, 204, 21, 0.38)',
+      red:    'rgba(251, 113, 133, 0.38)',
+    };
+
+    function rgbToHsv(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      const d = max - min;
+      const v = max;
+      const s = max === 0 ? 0 : d / max;
+      let h = 0;
+      if (d !== 0) {
+        if (max === r) h = ((g - b) / d) % 6;
+        else if (max === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+        h *= 60;
+        if (h < 0) h += 360;
+      }
+      return { h, s, v };
+    }
+
+    function hueRangeWeight(hist, lo, hi) {
+      let s = 0;
+      if (lo <= hi) {
+        for (let h = lo; h <= hi; h++) s += hist[h];
+      } else {
+        for (let h = lo; h < 360; h++) s += hist[h];
+        for (let h = 0; h <= hi; h++) s += hist[h];
+      }
+      return s;
+    }
+
+    // Classify card face color from pixels, avoiding the central digit blob
+    // (which is mostly grayscale and can bias hue toward wrong buckets).
+    // Skyjo hue bands (approximate, tuned for printed card stock + phone JPEG).
+    // Red faces are often salmon/coral (hue ~0–40) and were losing to "yellow" (23–76).
+    // We widen red, shift yellow/green slightly, and add an R-dominance boost for red.
+    function classifyCardColor(masterData, masterW, x, y, w, h) {
+      const data = masterData.data;
+      const x0 = Math.max(0, Math.round(x));
+      const y0 = Math.max(0, Math.round(y));
+      const x1 = Math.min(masterData.width, Math.round(x + w));
+      const y1 = Math.min(masterData.height, Math.round(y + h));
+      const cw = x1 - x0;
+      const ch = y1 - y0;
+      if (cw < 4 || ch < 4) return null;
+      const cx = (x0 + x1) / 2;
+      const cy = (y0 + y1) / 2;
+      const mx0 = cx - cw * 0.24;
+      const mx1 = cx + cw * 0.24;
+      const my0 = cy - ch * 0.24;
+      const my1 = cy + ch * 0.24;
+
+      const hist = new Float32Array(360);
+      let totalW = 0;
+      let redLikeW = 0;
+      for (let yy = y0; yy < y1; yy++) {
+        for (let xx = x0; xx < x1; xx++) {
+          if (xx >= mx0 && xx <= mx1 && yy >= my0 && yy <= my1) continue;
+
+          const i = (yy * masterW + xx) * 4;
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          const max = Math.max(r, g, b), min = Math.min(r, g, b);
+          const sat = max - min;
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const vivid = sat >= 22;
+          const darkSaturated = sat >= 10 && lum < 125;
+          if (!vivid && !darkSaturated) continue;
+          if (lum < 6 || lum > 249) continue;
+
+          const { h: hue, s } = rgbToHsv(r, g, b);
+          const bin = ((Math.floor(hue) % 360) + 360) % 360;
+          const wgt = s * (0.4 + lum / 255);
+          hist[bin] += wgt;
+          totalW += wgt;
+          if (sat >= 16 && r > g + 10 && r > b + 6 && r > 72) {
+            redLikeW += wgt * (1 + Math.min(1.2, (r - g) / 80));
+          }
+        }
+      }
+      if (totalW < 6) return null;
+
+      const scores = {
+        red:    hueRangeWeight(hist, 308, 360) + hueRangeWeight(hist, 0, 42) + redLikeW * 0.95,
+        yellow: hueRangeWeight(hist, 43, 78),
+        green:  hueRangeWeight(hist, 79, 175),
+        blue:   hueRangeWeight(hist, 176, 242),
+        purple: hueRangeWeight(hist, 243, 307),
+      };
+      let bestKey = null, bestS = -1, second = -1;
+      for (const [k, v] of Object.entries(scores)) {
+        if (v > bestS) {
+          second = bestS;
+          bestS = v;
+          bestKey = k;
+        } else if (v > second) {
+          second = v;
+        }
+      }
+      if (bestS < totalW * 0.12) return null;
+      if (second > 0 && bestS < second * 1.06) return null;
+      if (bestKey === 'yellow' && scores.red >= scores.yellow * 0.9 && redLikeW > totalW * 0.032) {
+        bestKey = 'red';
+      }
+      return bestKey;
+    }
+
+    // Purple / blue faces only allow 0, -1, -2. In Skyjo, +1 and +2 are always
+    // green cards — if OCR reads 1 or 2 on a purple or blue face, treat as a
+    // missed minus (→ -1 / -2) or blue/purple confusion.
+    // When the same digit is read on several variants but color was wrong, strict
+    // legal filtering drops every parse — use loose consensus as a fallback.
+    function strongestLooseConsensus(values, minAgree) {
+      if (!values || !values.length) return null;
+      const counts = new Map();
+      for (const v of values) counts.set(v, (counts.get(v) || 0) + 1);
+      let best = null, bestn = 0;
+      for (const [v, n] of counts) {
+        if (n > bestn) { best = v; bestn = n; }
+      }
+      return bestn >= minAgree ? best : null;
+    }
+
+    function reconcileWithColor(strictPool, color, loosePool) {
+      const legal = color && COLOR_VALUES[color] ? COLOR_VALUES[color] : null;
+      const loose = loosePool != null ? loosePool : strictPool;
+
+      if ((!strictPool || !strictPool.length) && (!loose || !loose.length)) {
+        if (color === 'blue') return 0;
+        return null;
+      }
+
+      if (color === 'purple' || color === 'blue') {
+        const ok = legal ? strictPool.filter(v => legal.includes(v)) : [];
+        if (ok.length) return pickBestCandidate(ok);
+        const okL = legal ? loose.filter(v => legal.includes(v)) : [];
+        if (okL.length) return pickBestCandidate(okL);
+        if (loose.some(v => v === 2)) return -2;
+        if (loose.some(v => v === 1)) return -1;
+        return null;
+      }
+
+      if (legal) {
+        const ok = strictPool.filter(v => legal.includes(v));
+        if (ok.length) return pickBestCandidate(ok);
+        const okL = loose.filter(v => legal.includes(v));
+        if (okL.length) return pickBestCandidate(okL);
+        const cons = strongestLooseConsensus(loose, 2);
+        if (cons !== null && VALID_CARDS.includes(cons)) return cons;
+        return null;
+      }
+
+      const skyjo = loose.filter(v => VALID_CARDS.includes(v));
+      return skyjo.length ? pickBestCandidate(skyjo) : null;
+    }
+
+    async function getWorker() {
+      if (tesseractWorker) return tesseractWorker;
+      $('ocr-status').textContent = 'Loading OCR engine…';
+      tesseractWorker = await Tesseract.createWorker('eng');
+      await tesseractWorker.setParameters({
+        tessedit_char_whitelist: '-0123456789',
+        // PSM 8 = treat the image as a single word. More forgiving than
+        // SINGLE_LINE for tiny cropped digits and short tokens like "-2".
+        tessedit_pageseg_mode: '8',
+      });
+      return tesseractWorker;
+    }
+
+    function drawImageToCanvas(img) {
+      // Up-scale a little for better OCR detail, but cap on memory.
+      const maxDim = 1800;
+      const scale = Math.min(2, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+      const W = Math.max(200, Math.round(img.naturalWidth * scale));
+      const H = Math.max(200, Math.round(img.naturalHeight * scale));
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, W, H);
+      return c;
+    }
+
+    function cachePhotoOrientationSource(img) {
+      if (!img || !img.naturalWidth || !img.naturalHeight) {
+        photoOrientationCache = null;
+        return;
+      }
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0);
+      photoOrientationCache = c;
+    }
+
+    function canvasFromOrientationCache(deg) {
+      const src = photoOrientationCache;
+      if (!src || !src.width || !src.height) return null;
+      deg = ((deg % 360) + 360) % 360;
+      const w = src.width;
+      const h = src.height;
+      const out = document.createElement('canvas');
+      const ctx = out.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      if (deg === 0) {
+        out.width = w;
+        out.height = h;
+        ctx.drawImage(src, 0, 0);
+        return out;
+      }
+      if (deg === 180) {
+        out.width = w;
+        out.height = h;
+        ctx.translate(w, h);
+        ctx.rotate(Math.PI);
+        ctx.drawImage(src, 0, 0);
+        return out;
+      }
+      if (deg === 90) {
+        out.width = h;
+        out.height = w;
+        ctx.translate(h, 0);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(src, 0, 0);
+        return out;
+      }
+      if (deg === 270) {
+        out.width = h;
+        out.height = w;
+        ctx.translate(0, w);
+        ctx.rotate(-Math.PI / 2);
+        ctx.drawImage(src, 0, 0);
+        return out;
+      }
+      return null;
+    }
+
+    async function applyPreviewRotationToImage() {
+      const img = $('preview-img');
+      const canvas = canvasFromOrientationCache(photoRotationDeg);
+      if (!img || !canvas) return;
+      if (img.dataset.blobUrl) {
+        URL.revokeObjectURL(img.dataset.blobUrl);
+        delete img.dataset.blobUrl;
+      }
+      const url = canvas.toDataURL('image/jpeg', 0.88);
+      await new Promise((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = reject;
+        img.src = url;
+      });
+    }
+
+    // Find the bounding rectangle of "card-like" pixels (colorful or non-near-white).
+    function detectGridBoundingBox(canvas) {
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      const { data } = ctx.getImageData(0, 0, W, H);
+      const rowMass = new Float32Array(H);
+      const colMass = new Float32Array(W);
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = (y * W + x) * 4;
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          const max = Math.max(r, g, b);
+          const min = Math.min(r, g, b);
+          const sat = max - min;
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          // Counts as "card pixel" if colorful or not near-white
+          if (sat > 28 || lum < 215) { rowMass[y]++; colMass[x]++; }
+        }
+      }
+      const rowThresh = W * 0.12;
+      const colThresh = H * 0.12;
+      let top = 0, bottom = H - 1, left = 0, right = W - 1;
+      while (top < H && rowMass[top] < rowThresh) top++;
+      while (bottom > top && rowMass[bottom] < rowThresh) bottom--;
+      while (left < W && colMass[left] < colThresh) left++;
+      while (right > left && colMass[right] < colThresh) right--;
+      // Fallback when detection is unreliable
+      if (right - left < W * 0.3 || bottom - top < H * 0.3) {
+        return { x: 0, y: 0, w: W, h: H };
+      }
+      // Pad slightly inwards to skip card borders
+      return { x: left, y: top, w: right - left + 1, h: bottom - top + 1 };
+    }
+
+    // Tight bounding box of card-like pixels inside one uniform grid cell (master canvas coords).
+    function tightCardBBoxInCellMaster(data, masterW, masterH, cellX0, cellY0, cellW0, cellH0) {
+      const x0 = Math.max(0, Math.floor(cellX0));
+      const y0 = Math.max(0, Math.floor(cellY0));
+      const x1 = Math.min(masterW, Math.ceil(cellX0 + cellW0));
+      const y1 = Math.min(masterH, Math.ceil(cellY0 + cellH0));
+      const cw = x1 - x0;
+      const ch = y1 - y0;
+      if (cw < 8 || ch < 8) return null;
+
+      const rowMass = new Float32Array(ch);
+      const colMass = new Float32Array(cw);
+      for (let yy = 0; yy < ch; yy++) {
+        for (let xx = 0; xx < cw; xx++) {
+          const x = x0 + xx;
+          const y = y0 + yy;
+          const i = (y * masterW + x) * 4;
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          const max = Math.max(r, g, b), min = Math.min(r, g, b);
+          const sat = max - min;
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (lum < 8 || lum > 251) continue;
+          if (sat > 26 || lum < 218) {
+            rowMass[yy]++;
+            colMass[xx]++;
+          }
+        }
+      }
+      const rowTh = Math.max(4, cw * 0.055);
+      const colTh = Math.max(4, ch * 0.055);
+      let t = 0, b = ch - 1, l = 0, r = cw - 1;
+      while (t < ch && rowMass[t] < rowTh) t++;
+      while (b > t && rowMass[b] < rowTh) b--;
+      while (l < cw && colMass[l] < colTh) l++;
+      while (r > l && colMass[r] < colTh) r--;
+      if (r <= l || b <= t) return null;
+      const wB = r - l + 1;
+      const hB = b - t + 1;
+      if (wB * hB < cw * ch * 0.2) return null;
+      if (wB > cw * 0.96 && hB > ch * 0.96) return null;
+
+      const pad = Math.max(1, Math.round(Math.min(cw, ch) * 0.02));
+      let tx = x0 + l - pad;
+      let ty = y0 + t - pad;
+      let tw = wB + pad * 2;
+      let th = hB + pad * 2;
+      tx = Math.max(x0, tx);
+      ty = Math.max(y0, ty);
+      tw = Math.min(x1 - tx, tw);
+      th = Math.min(y1 - ty, th);
+      if (tw < cw * 0.28 || th < ch * 0.28) return null;
+      return { x: tx, y: ty, w: tw, h: th };
+    }
+
+    // Shrink each overlay cell toward the detected card inside that slot (same idea as the global grid bbox).
+    function snapGridCellsToDetectedCards(imageData, bbox) {
+      const overlay = $('grid-overlay');
+      if (!overlay || !bbox || !imageData || !imageData.data) return;
+      const overlayW = overlay.clientWidth;
+      const overlayH = overlay.clientHeight;
+      if (overlayW < 16 || overlayH < 16) return;
+      const data = imageData.data;
+      const mw = imageData.width;
+      const mh = imageData.height;
+      const cellMW = bbox.w / GRID_COLS;
+      const cellMH = bbox.h / GRID_ROWS;
+      const sx = overlayW / bbox.w;
+      const sy = overlayH / bbox.h;
+
+      for (let idx = 0; idx < GRID_ROWS * GRID_COLS; idx++) {
+        const row = Math.floor(idx / GRID_COLS);
+        const col = idx % GRID_COLS;
+        const cx = bbox.x + col * cellMW;
+        const cy = bbox.y + row * cellMH;
+        const tight = tightCardBBoxInCellMaster(data, mw, mh, cx, cy, cellMW, cellMH);
+        if (!tight) continue;
+
+        const uL = col * (overlayW / GRID_COLS);
+        const uT = row * (overlayH / GRID_ROWS);
+        const uW = overlayW / GRID_COLS;
+        const uH = overlayH / GRID_ROWS;
+        const tOx = (tight.x - bbox.x) * sx;
+        const tOy = (tight.y - bbox.y) * sy;
+        const tOw = tight.w * sx;
+        const tOh = tight.h * sy;
+        const adj = clampCellAdj(
+          { dx: tOx - uL, dy: tOy - uT, dw: tOw - uW, dh: tOh - uH },
+          overlayW, overlayH,
+          uL, uT, uW, uH
+        );
+        gridCellAdjust[idx] = adj;
+      }
+    }
+
+    function otsuThreshold(hist, total) {
+      let sum = 0;
+      for (let i = 0; i < 256; i++) sum += i * hist[i];
+      let sumB = 0, wB = 0, maxVar = 0, threshold = 127;
+      for (let t = 0; t < 256; t++) {
+        wB += hist[t];
+        if (wB === 0) continue;
+        const wF = total - wB;
+        if (wF === 0) break;
+        sumB += t * hist[t];
+        const mB = sumB / wB;
+        const mF = (sum - sumB) / wF;
+        const between = wB * wF * (mB - mF) * (mB - mF);
+        if (between > maxVar) { maxVar = between; threshold = t; }
+      }
+      return threshold;
+    }
+
+    function cloneCanvas(c) {
+      const n = document.createElement('canvas');
+      n.width = c.width;
+      n.height = c.height;
+      n.getContext('2d').drawImage(c, 0, 0);
+      return n;
+    }
+
+    // Convert canvas to grayscale and stretch contrast across the full 0..255 range.
+    function grayscaleStretch(canvas) {
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      const imgData = ctx.getImageData(0, 0, W, H);
+      const px = imgData.data;
+      let min = 255, max = 0;
+      for (let i = 0; i < px.length; i += 4) {
+        const g = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) | 0;
+        px[i] = px[i + 1] = px[i + 2] = g;
+        if (g < min) min = g;
+        if (g > max) max = g;
+      }
+      const range = Math.max(1, max - min);
+      for (let i = 0; i < px.length; i += 4) {
+        const g = (((px[i] - min) * 255) / range) | 0;
+        px[i] = px[i + 1] = px[i + 2] = g;
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    // Binarize a canvas via Otsu. If invertPolarity, flip which class is the digit.
+    // We want digit=black (0), background=white (255) for Tesseract.
+    function otsuBinarize(canvas, invertPolarity) {
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      const imgData = ctx.getImageData(0, 0, W, H);
+      const px = imgData.data;
+      const hist = new Uint32Array(256);
+      for (let i = 0; i < px.length; i += 4) {
+        const g = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) | 0;
+        px[i] = px[i + 1] = px[i + 2] = g;
+        hist[g]++;
+      }
+      const total = W * H;
+      const t = otsuThreshold(hist, total);
+      let below = 0, above = 0;
+      for (let i = 0; i < 256; i++) {
+        if (i <= t) below += hist[i];
+        else above += hist[i];
+      }
+      // Digit is assumed to be the smaller class (less area than the background).
+      let digitIsDark = below <= above;
+      if (invertPolarity) digitIsDark = !digitIsDark;
+      for (let i = 0; i < px.length; i += 4) {
+        const dark = px[i] <= t;
+        const isDigit = digitIsDark ? dark : !dark;
+        const v = isDigit ? 0 : 255;
+        px[i] = px[i + 1] = px[i + 2] = v;
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    // Produce a base cell canvas: upscaled and padded with white border.
+    function makeCellBase(master, x, y, w, h) {
+      // Big target so even small phone-photo or thumbnail cells become
+      // OCR-friendly. ~360px is well above Tesseract's comfort zone for digits.
+      const targetH = 360;
+      const aspect = w / h;
+      const targetW = Math.max(200, Math.round(targetH * aspect));
+      const pad = 32;
+      const c = document.createElement('canvas');
+      c.width = targetW + pad * 2;
+      c.height = targetH + pad * 2;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(master, x, y, w, h, pad, pad, targetW, targetH);
+      return c;
+    }
+
+    // Build several preprocessing variants for the same cell so OCR has multiple
+    // chances on tricky cards (auto-polarity wrong, thin minus stroke, etc.).
+    function makeCellVariants(master, x, y, w, h) {
+      const base = makeCellBase(master, x, y, w, h);
+      const v0 = cloneCanvas(base);          // original color, no preprocessing
+      const v1 = cloneCanvas(base);
+      grayscaleStretch(v1);
+      const v2 = cloneCanvas(base);
+      otsuBinarize(v2, false);
+      const v3 = cloneCanvas(base);
+      otsuBinarize(v3, true);
+      return [v0, v1, v2, v3];
+    }
+
+    // --- Preview pan / zoom (grid stays fixed on the stage; image moves underneath) ---
+    let previewOcrLayout = { bbox: null, masterW: 0, masterH: 0 };
+    let previewTransform = { tx: 0, ty: 0, scale: 1 };
+    let previewDrag = {
+      active: false,
+      ptrId: null,
+      startX: 0,
+      startY: 0,
+      startTx: 0,
+      startTy: 0,
+      moved: false,
+    };
+    let previewSuppressCellClick = false;
+    let previewPinchStartDist = 0;
+    let previewPinchStartScale = 1;
+    let previewRecalcTimer = null;
+    let previewRecalcGen = 0;
+    let previewFirstOcrFinished = false;
+    let photoOrientationCache = null;
+    let photoRotationDeg = 0;
+
+    const DEFAULT_GRID_CELL_ADJ = () => ({ dx: 0, dy: 0, dw: 0, dh: 0 });
+    let gridEditMode = false;
+    let gridCellAdjust = Array.from({ length: 12 }, DEFAULT_GRID_CELL_ADJ);
+    let gridLayoutDrag = {
+      active: false,
+      kind: null,
+      idx: -1,
+      ptrId: null,
+      startClientX: 0,
+      startClientY: 0,
+      startAdj: null,
+      overlayW: 0,
+      overlayH: 0,
+      baseL: 0,
+      baseT: 0,
+      baseW: 0,
+      baseH: 0,
+    };
+
+    function resetGridCellAdjust() {
+      gridCellAdjust = Array.from({ length: 12 }, DEFAULT_GRID_CELL_ADJ);
+    }
+
+    function clampCellAdj(adj, overlayW, overlayH, baseL, baseT, baseW, baseH) {
+      const minS = 14;
+      let l = baseL + adj.dx;
+      let t = baseT + adj.dy;
+      let w = baseW + adj.dw;
+      let h = baseH + adj.dh;
+      w = Math.max(minS, w);
+      h = Math.max(minS, h);
+      l = Math.max(0, Math.min(l, overlayW - minS));
+      t = Math.max(0, Math.min(t, overlayH - minS));
+      if (l + w > overlayW) w = overlayW - l;
+      if (t + h > overlayH) h = overlayH - t;
+      w = Math.max(minS, w);
+      h = Math.max(minS, h);
+      return { dx: l - baseL, dy: t - baseT, dw: w - baseW, dh: h - baseH };
+    }
+
+    function layoutGridCells() {
+      const overlay = $('grid-overlay');
+      if (!overlay || !previewOcrLayout.bbox) return;
+      const overlayW = overlay.clientWidth;
+      const overlayH = overlay.clientHeight;
+      if (overlayW < 8 || overlayH < 8) return;
+      const cw = overlayW / GRID_COLS;
+      const ch = overlayH / GRID_ROWS;
+      const cells = overlay.querySelectorAll('.grid-cell');
+      cells.forEach((cell, i) => {
+        const row = Math.floor(i / GRID_COLS);
+        const col = i % GRID_COLS;
+        const baseL = col * cw;
+        const baseT = row * ch;
+        const adj = gridCellAdjust[i] || DEFAULT_GRID_CELL_ADJ();
+        const a = clampCellAdj(adj, overlayW, overlayH, baseL, baseT, cw, ch);
+        gridCellAdjust[i] = { ...a };
+        const l = baseL + a.dx;
+        const t = baseT + a.dy;
+        const w = cw + a.dw;
+        const h = ch + a.dh;
+        cell.style.left = `${l}px`;
+        cell.style.top = `${t}px`;
+        cell.style.width = `${w}px`;
+        cell.style.height = `${h}px`;
+      });
+    }
+
+    function onGridCellLayoutPointerMove(e) {
+      if (!gridLayoutDrag.active || e.pointerId !== gridLayoutDrag.ptrId) return;
+      const idx = gridLayoutDrag.idx;
+      const o = $('grid-overlay');
+      if (!o || idx < 0) return;
+      const overlayW = o.clientWidth;
+      const overlayH = o.clientHeight;
+      if (overlayW < 8 || overlayH < 8) return;
+      const cw = overlayW / GRID_COLS;
+      const ch = overlayH / GRID_ROWS;
+      const row = Math.floor(idx / GRID_COLS);
+      const col = idx % GRID_COLS;
+      const baseL = col * cw;
+      const baseT = row * ch;
+      const s = gridLayoutDrag.startAdj;
+      const dcx = e.clientX - gridLayoutDrag.startClientX;
+      const dcy = e.clientY - gridLayoutDrag.startClientY;
+      let adj;
+      if (gridLayoutDrag.kind === 'move') {
+        adj = { dx: s.dx + dcx, dy: s.dy + dcy, dw: s.dw, dh: s.dh };
+      } else {
+        adj = { dx: s.dx, dy: s.dy, dw: s.dw + dcx, dh: s.dh + dcy };
+      }
+      gridCellAdjust[idx] = clampCellAdj(adj, overlayW, overlayH, baseL, baseT, cw, ch);
+      layoutGridCells();
+    }
+
+    function onGridCellLayoutPointerEnd(e) {
+      if (!gridLayoutDrag.active || e.pointerId !== gridLayoutDrag.ptrId) return;
+      const idx = gridLayoutDrag.idx;
+      const cell = document.querySelector(`#grid-overlay .grid-cell[data-idx="${idx}"]`);
+      if (cell) {
+        try { cell.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+      gridLayoutDrag.active = false;
+      gridLayoutDrag.ptrId = null;
+      gridLayoutDrag.idx = -1;
+      previewSuppressCellClick = true;
+      setTimeout(() => { previewSuppressCellClick = false; }, 120);
+      schedulePreviewRecalc();
+    }
+
+    function applyPreviewTransform() {
+      const pan = $('preview-pan-layer');
+      if (!pan) return;
+      const { tx, ty, scale } = previewTransform;
+      pan.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+    }
+
+    function resetPreviewView() {
+      previewTransform = { tx: 0, ty: 0, scale: 1 };
+      const rng = $('preview-zoom-range');
+      if (rng) rng.value = '100';
+      applyPreviewTransform();
+      schedulePreviewRecalc();
+    }
+
+    function syncZoomSliderFromTransform() {
+      const rng = $('preview-zoom-range');
+      if (rng) rng.value = String(Math.max(35, Math.min(400, Math.round(previewTransform.scale * 100))));
+    }
+
+    function layoutPreviewOverlay() {
+      const stage = $('preview-stage');
+      const img = $('preview-img');
+      const overlay = $('grid-overlay');
+      const { bbox, masterW, masterH } = previewOcrLayout;
+      if (!stage || !img || !overlay || !bbox || !masterW || !masterH || !img.naturalWidth) return;
+      const iw = img.offsetWidth;
+      const ih = img.offsetHeight;
+      if (iw < 8 || ih < 8) return;
+      overlay.style.left = ((bbox.x / masterW) * iw) + 'px';
+      overlay.style.top = ((bbox.y / masterH) * ih) + 'px';
+      overlay.style.width = ((bbox.w / masterW) * iw) + 'px';
+      overlay.style.height = ((bbox.h / masterH) * ih) + 'px';
+      layoutGridCells();
+    }
+
+    function drawGridOverlay(bbox, masterW, masterH) {
+      const img = $('preview-img');
+      const overlay = $('grid-overlay');
+      if (!overlay || !img.naturalWidth) return;
+      resetGridCellAdjust();
+      previewOcrLayout = {
+        bbox: { x: bbox.x, y: bbox.y, w: bbox.w, h: bbox.h },
+        masterW,
+        masterH,
+      };
+      overlay.innerHTML = '';
+      overlay.style.display = 'block';
+      overlay.style.position = 'absolute';
+      overlay.style.gridTemplateRows = '';
+      overlay.style.gridTemplateColumns = '';
+      for (let i = 0; i < GRID_ROWS * GRID_COLS; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'grid-cell';
+        cell.dataset.idx = String(i);
+        const val = document.createElement('span');
+        val.className = 'grid-cell-val';
+        val.textContent = '?';
+        const grip = document.createElement('div');
+        grip.className = 'cell-grip';
+        grip.title = 'Resize';
+        cell.appendChild(val);
+        cell.appendChild(grip);
+        cell.addEventListener('click', (ev) => {
+          if (gridEditMode || previewSuppressCellClick) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            return;
+          }
+          openCellPicker(i);
+        });
+        cell.addEventListener('pointerdown', (ev) => {
+          if (!gridEditMode) return;
+          if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+          const onGrip = ev.target.closest && ev.target.closest('.cell-grip');
+          ev.stopPropagation();
+          const o = $('grid-overlay');
+          if (!o) return;
+          gridLayoutDrag.active = true;
+          gridLayoutDrag.kind = onGrip ? 'resize' : 'move';
+          gridLayoutDrag.idx = i;
+          gridLayoutDrag.ptrId = ev.pointerId;
+          gridLayoutDrag.startClientX = ev.clientX;
+          gridLayoutDrag.startClientY = ev.clientY;
+          gridLayoutDrag.startAdj = { ...gridCellAdjust[i] };
+          gridLayoutDrag.overlayW = o.clientWidth;
+          gridLayoutDrag.overlayH = o.clientHeight;
+          try { cell.setPointerCapture(ev.pointerId); } catch (_) {}
+        });
+        cell.addEventListener('pointermove', onGridCellLayoutPointerMove);
+        cell.addEventListener('pointerup', onGridCellLayoutPointerEnd);
+        cell.addEventListener('pointercancel', onGridCellLayoutPointerEnd);
+        overlay.appendChild(cell);
+      }
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          layoutPreviewOverlay();
+          applyPreviewTransform();
+        });
+      });
+    }
+
+    function initPreviewStageInteraction() {
+      const stage = $('preview-stage');
+      if (!stage || stage.dataset.panBound === '1') return;
+      stage.dataset.panBound = '1';
+      const DRAG_THRESH = 10;
+
+      stage.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        previewDrag.active = true;
+        previewDrag.ptrId = e.pointerId;
+        previewDrag.moved = false;
+        previewDrag.startX = e.clientX;
+        previewDrag.startY = e.clientY;
+        previewDrag.startTx = previewTransform.tx;
+        previewDrag.startTy = previewTransform.ty;
+        try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      stage.addEventListener('pointermove', (e) => {
+        if (!previewDrag.active || e.pointerId !== previewDrag.ptrId) return;
+        const dx = e.clientX - previewDrag.startX;
+        const dy = e.clientY - previewDrag.startY;
+        if (Math.hypot(dx, dy) > DRAG_THRESH) previewDrag.moved = true;
+        if (previewDrag.moved) {
+          previewTransform.tx = previewDrag.startTx + dx;
+          previewTransform.ty = previewDrag.startTy + dy;
+          applyPreviewTransform();
+        }
+      });
+
+      const endDrag = (e) => {
+        if (!previewDrag.active || e.pointerId !== previewDrag.ptrId) return;
+        try { stage.releasePointerCapture(e.pointerId); } catch (_) {}
+        const hadMove = previewDrag.moved;
+        previewDrag.active = false;
+        if (hadMove) {
+          previewSuppressCellClick = true;
+          setTimeout(() => { previewSuppressCellClick = false; }, 100);
+        }
+        previewDrag.ptrId = null;
+        previewDrag.moved = false;
+        if (hadMove) schedulePreviewRecalc();
+      };
+      stage.addEventListener('pointerup', endDrag);
+      stage.addEventListener('pointercancel', endDrag);
+
+      stage.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 0.92 : 1.08;
+        previewTransform.scale = Math.max(0.35, Math.min(4, previewTransform.scale * factor));
+        syncZoomSliderFromTransform();
+        applyPreviewTransform();
+        schedulePreviewRecalc();
+      }, { passive: false });
+
+      stage.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          const a = e.touches[0], b = e.touches[1];
+          previewPinchStartDist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+          previewPinchStartScale = previewTransform.scale;
+        }
+      }, { passive: true });
+
+      stage.addEventListener('touchmove', (e) => {
+        if (e.touches.length !== 2 || previewPinchStartDist < 10) return;
+        e.preventDefault();
+        const a = e.touches[0], b = e.touches[1];
+        const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        previewTransform.scale = Math.max(0.35, Math.min(4, previewPinchStartScale * (d / previewPinchStartDist)));
+        syncZoomSliderFromTransform();
+        applyPreviewTransform();
+      }, { passive: false });
+
+      stage.addEventListener('touchend', () => {
+        if (previewPinchStartDist > 0) schedulePreviewRecalc();
+        previewPinchStartDist = 0;
+      });
+
+      const ro = new ResizeObserver(() => {
+        const modal = $('photo-modal');
+        if (modal && !modal.classList.contains('hidden') && previewOcrLayout.bbox) {
+          layoutPreviewOverlay();
+          layoutGridCells();
+          schedulePreviewRecalc();
+        }
+      });
+      ro.observe(stage);
+    }
+
+    function markCellResult(idx, value, color) {
+      const cell = document.querySelector(`#grid-overlay .grid-cell[data-idx="${idx}"]`);
+      if (!cell) return;
+      const valEl = cell.querySelector('.grid-cell-val');
+      if (valEl) valEl.textContent = value === null ? '?' : String(value);
+      cell.classList.toggle('ok', value !== null);
+      cell.classList.toggle('miss', value === null);
+      if (color && COLOR_TINTS[color]) {
+        cell.style.background = COLOR_TINTS[color];
+      } else {
+        cell.style.background = '';
+      }
+      if (color) cell.dataset.color = color;
+      else delete cell.dataset.color;
+    }
+
+    // Decide a single card value from multiple OCR variant readings.
+    // - Drops obvious outliers.
+    // - If any variant saw a negative value AND another saw the same magnitude
+    //   without a sign (a classic OCR failure on the "-" stroke), prefer the
+    //   negative one.
+    // - Otherwise, takes the most frequent reading; ties broken by the first.
+    function pickBestCandidate(candidates) {
+      if (!candidates.length) return null;
+      // Group by absolute value to find sign-only disagreements.
+      const counts = new Map();
+      for (const v of candidates) counts.set(v, (counts.get(v) || 0) + 1);
+      for (const v of candidates) {
+        if (v < 0) {
+          const positiveTwin = Math.abs(v);
+          // If a -X reading exists alongside a +X reading, prefer the negative;
+          // a missed minus is far more common than an invented one for Skyjo.
+          if (counts.has(positiveTwin)) return v;
+        }
+      }
+      // Otherwise pick the most common value.
+      let best = candidates[0], bestCount = 0;
+      for (const [v, n] of counts) {
+        if (n > bestCount) { best = v; bestCount = n; }
+      }
+      return best;
+    }
+
+    // Parse OCR text into one Skyjo value. If legalFilter is set (e.g. only
+    // yellow values {5..8}), only interpretations inside that set are kept —
+    // this stops a stray "2" token from winning on a yellow card.
+    function parseSingleCard(rawText, legalFilter = null) {
+      if (!rawText) return null;
+      let t = rawText
+        .replace(/[OoQ]/g, '0')
+        .replace(/[Il|]/g, '1')
+        .replace(/[Zz]/g, '2')
+        .replace(/S/g, '5')
+        .replace(/B/g, '8')
+        .replace(/[–—−]/g, '-')
+        .replace(/[^\-0-9]/g, ' ');
+      const tokens = [];
+      const re = /-?\d+/g;
+      let m;
+      while ((m = re.exec(t)) !== null) tokens.push(m[0]);
+      if (!tokens.length) return null;
+      tokens.sort((a, b) => b.replace('-', '').length - a.replace('-', '').length);
+      const found = [];
+      for (const tok of tokens) {
+        const sign = tok.startsWith('-') ? -1 : 1;
+        const digits = tok.replace('-', '');
+        const candidates = [];
+        if (digits.length === 1) {
+          candidates.push(parseInt(digits, 10));
+        } else if (digits.length === 2) {
+          const two = parseInt(digits, 10);
+          candidates.push(two);
+          candidates.push(parseInt(digits[0], 10));
+        } else {
+          candidates.push(parseInt(digits.slice(0, 2), 10));
+          candidates.push(parseInt(digits[0], 10));
+        }
+        for (const c of candidates) {
+          const v = sign * c;
+          if (!VALID_CARDS.includes(v)) continue;
+          if (legalFilter && !legalFilter.includes(v)) continue;
+          found.push(v);
+        }
+      }
+      if (!found.length) return null;
+      return pickBestCandidate(found);
+    }
+
+    function clampNum(v, lo, hi) {
+      return Math.max(lo, Math.min(hi, v));
+    }
+
+    function boundsFromBboxGrid(bbox, idx) {
+      const innerRatio = 0.72, colorRatio = 0.85;
+      const r = Math.floor(idx / GRID_COLS), c = idx % GRID_COLS;
+      const cellW = bbox.w / GRID_COLS, cellH = bbox.h / GRID_ROWS;
+      const colorPadX = cellW * (1 - colorRatio) / 2;
+      const colorPadY = cellH * (1 - colorRatio) / 2;
+      const cx = bbox.x + c * cellW + colorPadX;
+      const cy = bbox.y + r * cellH + colorPadY;
+      const cw = cellW * colorRatio;
+      const ch = cellH * colorRatio;
+      const padX = cellW * (1 - innerRatio) / 2;
+      const padY = cellH * (1 - innerRatio) / 2;
+      const ox = bbox.x + c * cellW + padX;
+      const oy = bbox.y + r * cellH + padY;
+      const ow = cellW * innerRatio;
+      const oh = cellH * innerRatio;
+      return { color: { x: cx, y: cy, w: cw, h: ch }, ocr: { x: ox, y: oy, w: ow, h: oh } };
+    }
+
+    function boundsFromDomCell(idx, masterW, masterH) {
+      const innerRatio = 0.72, colorRatio = 0.85;
+      const overlay = $('grid-overlay');
+      const cell = overlay.children[idx];
+      const img = $('preview-img');
+      if (!cell || !img || !img.naturalWidth) return null;
+      const cr = cell.getBoundingClientRect();
+      const ir = img.getBoundingClientRect();
+      const nw = img.naturalWidth, nh = img.naturalHeight;
+      if (ir.width < 2 || ir.height < 2) return null;
+      const natFromV = (r) => {
+        const x1 = clampNum((r.left - ir.left) / ir.width * nw, 0, nw - 1e-3);
+        const y1 = clampNum((r.top - ir.top) / ir.height * nh, 0, nh - 1e-3);
+        const x2 = clampNum((r.right - ir.left) / ir.width * nw, 1e-3, nw);
+        const y2 = clampNum((r.bottom - ir.top) / ir.height * nh, 1e-3, nh);
+        return { x: x1, y: y1, w: Math.max(1, x2 - x1), h: Math.max(1, y2 - y1) };
+      };
+      const cellNat = natFromV(cr);
+      const padCx = cellNat.w * (1 - colorRatio) / 2;
+      const padCy = cellNat.h * (1 - colorRatio) / 2;
+      const colorNat = {
+        x: cellNat.x + padCx,
+        y: cellNat.y + padCy,
+        w: cellNat.w * colorRatio,
+        h: cellNat.h * colorRatio,
+      };
+      const padIx = cellNat.w * (1 - innerRatio) / 2;
+      const padIy = cellNat.h * (1 - innerRatio) / 2;
+      const ocrNat = {
+        x: cellNat.x + padIx,
+        y: cellNat.y + padIy,
+        w: cellNat.w * innerRatio,
+        h: cellNat.h * innerRatio,
+      };
+      const sx = masterW / nw, sy = masterH / nh;
+      const toM = (rn) => ({
+        x: rn.x * sx,
+        y: rn.y * sy,
+        w: Math.max(1, rn.w * sx),
+        h: Math.max(1, rn.h * sy),
+      });
+      return { color: toM(colorNat), ocr: toM(ocrNat) };
+    }
+
+    async function scanDeckCells(master, masterData, worker, boundsFn, opts = {}) {
+      const total = GRID_ROWS * GRID_COLS;
+      const w = worker || await getWorker();
+      for (let idx = 0; idx < total; idx++) {
+        const b = boundsFn(idx);
+        if (!b) continue;
+        const { color: crect, ocr: orect } = b;
+        const color = classifyCardColor(masterData, master.width, crect.x, crect.y, crect.w, crect.h);
+        slotColors[idx] = color;
+        const legal = color ? COLOR_VALUES[color] : null;
+        const parseLegal = (color === 'purple' || color === 'blue') ? null : legal;
+        const variants = makeCellVariants(master, orect.x, orect.y, orect.w, orect.h);
+        const strictPool = [];
+        const loosePool = [];
+        for (const variant of variants) {
+          try {
+            const { data } = await w.recognize(variant);
+            const raw = data && data.text;
+            const vs = parseSingleCard(raw, parseLegal);
+            const vl = parseSingleCard(raw, null);
+            if (vs !== null) strictPool.push(vs);
+            if (vl !== null) loosePool.push(vl);
+          } catch (err) {
+            console.warn('Cell OCR failed', idx, err);
+          }
+        }
+        if (variants[1]) {
+          try {
+            await w.setParameters({ tessedit_pageseg_mode: '10' });
+            const { data } = await w.recognize(variants[1]);
+            await w.setParameters({ tessedit_pageseg_mode: '8' });
+            const raw = data && data.text;
+            const vs = parseSingleCard(raw, parseLegal);
+            const vl = parseSingleCard(raw, null);
+            if (vs !== null) strictPool.push(vs);
+            if (vl !== null) loosePool.push(vl);
+          } catch (err) {
+            console.warn('Cell OCR (PSM10) failed', idx, err);
+            try { await w.setParameters({ tessedit_pageseg_mode: '8' }); } catch (_) {}
+          }
+        }
+        const value = reconcileWithColor(strictPool, color, loosePool);
+        detectedCards[idx] = value;
+        markCellResult(idx, value, color);
+        renderChips();
+        if (opts.showProgress) {
+          $('ocr-bar').style.width = `${Math.round(((idx + 1) / total) * 100)}%`;
+          $('ocr-status').textContent = `Scanning card ${idx + 1} / ${total}…`;
+        }
+      }
+    }
+
+    function schedulePreviewRecalc() {
+      const modal = $('photo-modal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      if (!previewFirstOcrFinished) return;
+      if (!previewOcrLayout.bbox || !$('preview-img').naturalWidth) return;
+      const gen = ++previewRecalcGen;
+      clearTimeout(previewRecalcTimer);
+      previewRecalcTimer = setTimeout(() => {
+        if (gen !== previewRecalcGen) return;
+        runDomBasedRescan();
+      }, 1000);
+    }
+
+    async function runDomBasedRescan() {
+      const img = $('preview-img');
+      if (!img.src || typeof Tesseract === 'undefined') return;
+      try {
+        const master = drawImageToCanvas(img);
+        const masterData = master.getContext('2d').getImageData(0, 0, master.width, master.height);
+        const worker = await getWorker();
+        $('ocr-progress').style.display = 'block';
+        $('ocr-bar').style.width = '0%';
+        $('ocr-status').textContent = 'Re-scanning after your adjustments…';
+        await scanDeckCells(master, masterData, worker, (idx) => boundsFromDomCell(idx, master.width, master.height), { showProgress: true });
+        $('ocr-status').textContent = 'Re-scan complete.';
+      } catch (e) {
+        console.error(e);
+        $('ocr-status').textContent = 'Re-scan failed — you can still set cells manually.';
+      } finally {
+        $('ocr-progress').style.display = 'none';
+      }
+    }
+
+    async function runPhotoOcrPipeline(opt = {}) {
+      const showPartialAlert = opt.showPartialAlert === true;
+      const img = $('preview-img');
+      if (!img || !img.naturalWidth) return;
+
+      previewFirstOcrFinished = false;
+      gridEditMode = false;
+      resetGridCellAdjust();
+      const gridToggle0 = $('grid-edit-toggle');
+      if (gridToggle0) gridToggle0.checked = false;
+      const go0 = $('grid-overlay');
+      if (go0) go0.classList.remove('editing');
+
+      $('ocr-progress').style.display = 'block';
+      $('ocr-bar').style.width = '0%';
+      $('ocr-status').textContent = opt.statusText || 'Analyzing image…';
+
+      try {
+        const master = drawImageToCanvas(img);
+        const bbox = detectGridBoundingBox(master);
+        drawGridOverlay(bbox, master.width, master.height);
+        await new Promise((res) => {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              layoutPreviewOverlay();
+              layoutGridCells();
+              res();
+            });
+          });
+        });
+
+        const masterData = master.getContext('2d')
+          .getImageData(0, 0, master.width, master.height);
+        snapGridCellsToDetectedCards(masterData, bbox);
+        layoutGridCells();
+
+        const worker = await getWorker();
+
+        $('ocr-status').textContent = 'Scanning cards…';
+        await scanDeckCells(master, masterData, worker, (idx) => boundsFromDomCell(idx, master.width, master.height), { showProgress: true });
+
+        $('ocr-bar').style.width = '100%';
+        renderChips();
+        previewFirstOcrFinished = true;
+
+        const total = GRID_ROWS * GRID_COLS;
+        const detectedCount = detectedCards.filter(v => v !== null).length;
+        if (detectedCount < total) {
+          const missing = total - detectedCount;
+          $('ocr-status').textContent =
+            `Detected ${detectedCount} of ${total} cards. ${missing} unread — tap any "?" slot to set its value.`;
+          if (showPartialAlert) {
+            setTimeout(() => {
+              alert(
+                `Only ${detectedCount} of ${total} cards were detected.\n\n` +
+                `Tap any "?" slot below (or in the grid overlay on the photo) to pick its value. ` +
+                `For cards where the color was detected, only the valid Skyjo values for that color are offered.`
+              );
+            }, 50);
+          }
+        } else {
+          $('ocr-status').textContent =
+            `Detected all ${total} cards. Tap a slot to fix any wrong reading, then "Use this score".`;
+        }
+      } catch (err) {
+        console.error(err);
+        $('ocr-status').textContent = 'OCR failed. Tap any slot to enter values manually.';
+        if (showPartialAlert) {
+          alert('OCR failed. You can still tap each slot to set its value manually.');
+        }
+      } finally {
+        $('ocr-progress').style.display = 'none';
+      }
+    }
+
+    async function rotatePreviewBy90(deltaDeg) {
+      if (!photoOrientationCache) return;
+      photoRotationDeg = (photoRotationDeg + deltaDeg + 360) % 360;
+      try {
+        $('ocr-status').textContent = 'Rotating…';
+        await applyPreviewRotationToImage();
+        resetPreviewView();
+      } catch (e) {
+        photoRotationDeg = (photoRotationDeg - deltaDeg + 360) % 360;
+        console.error(e);
+        $('ocr-status').textContent = 'Rotation failed.';
+        return;
+      }
+      if (typeof Tesseract === 'undefined') {
+        $('ocr-status').textContent = 'OCR not loaded — adjust cards manually if needed.';
+        return;
+      }
+      detectedCards = new Array(CELL_COUNT).fill(null);
+      slotColors = new Array(CELL_COUNT).fill(null);
+      renderChips();
+      await runPhotoOcrPipeline({ showPartialAlert: false, statusText: 'Re-scanning after rotation…' });
+    }
+
+    async function handlePhoto(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const img = $('preview-img');
+      img.dataset.blobUrl = url;
+      img.src = url;
+      img.classList.remove('hidden');
+      await new Promise(res => { if (img.complete) res(); else img.onload = res; });
+
+      $('empty-hint').classList.add('hidden');
+      $('preview-stage').classList.remove('hidden');
+      $('preview-toolbar').classList.remove('hidden');
+      $('preview-hint').classList.remove('hidden');
+
+      previewRecalcGen++;
+      clearTimeout(previewRecalcTimer);
+
+      detectedCards = new Array(CELL_COUNT).fill(null);
+      slotColors    = new Array(CELL_COUNT).fill(null);
+      renderChips();
+
+      photoRotationDeg = 0;
+      cachePhotoOrientationSource(img);
+
+      if (typeof Tesseract === 'undefined') {
+        $('ocr-status').textContent = 'OCR engine failed to load. You can still add cards manually below.';
+        $('ocr-progress').style.display = 'none';
+        alert('The OCR engine did not load (check your internet connection). You can still enter card values manually.');
+        return;
+      }
+
+      await runPhotoOcrPipeline({ showPartialAlert: true });
+    }
+
+    function initPhotoPreviewToolbar() {
+      const tb = $('preview-toolbar');
+      if (!tb || tb.dataset.bound === '1') return;
+      tb.dataset.bound = '1';
+      $('preview-zoom-out').addEventListener('click', () => {
+        previewTransform.scale = Math.max(0.35, previewTransform.scale / 1.15);
+        syncZoomSliderFromTransform();
+        applyPreviewTransform();
+        schedulePreviewRecalc();
+      });
+      $('preview-zoom-in').addEventListener('click', () => {
+        previewTransform.scale = Math.min(4, previewTransform.scale * 1.15);
+        syncZoomSliderFromTransform();
+        applyPreviewTransform();
+        schedulePreviewRecalc();
+      });
+      $('preview-reset-view').addEventListener('click', resetPreviewView);
+      $('preview-rotate-ccw').addEventListener('click', () => { void rotatePreviewBy90(-90); });
+      $('preview-rotate-cw').addEventListener('click', () => { void rotatePreviewBy90(90); });
+      $('preview-zoom-range').addEventListener('input', () => {
+        const pct = parseInt($('preview-zoom-range').value, 10) || 100;
+        previewTransform.scale = Math.max(0.35, Math.min(4, pct / 100));
+        applyPreviewTransform();
+        schedulePreviewRecalc();
+      });
+      const gridEditToggle = $('grid-edit-toggle');
+      if (gridEditToggle && !gridEditToggle.dataset.bound) {
+        gridEditToggle.dataset.bound = '1';
+        gridEditToggle.addEventListener('change', () => {
+          gridEditMode = !!gridEditToggle.checked;
+          const go = $('grid-overlay');
+          if (go) go.classList.toggle('editing', gridEditMode);
+        });
+      }
+      const gridCellResetBtn = $('grid-cell-reset');
+      if (gridCellResetBtn && !gridCellResetBtn.dataset.bound) {
+        gridCellResetBtn.dataset.bound = '1';
+        gridCellResetBtn.addEventListener('click', () => {
+          resetGridCellAdjust();
+          layoutGridCells();
+          schedulePreviewRecalc();
+        });
+      }
+      const gridCellSnapBtn = $('grid-cell-snap');
+      if (gridCellSnapBtn && !gridCellSnapBtn.dataset.bound) {
+        gridCellSnapBtn.dataset.bound = '1';
+        gridCellSnapBtn.addEventListener('click', () => {
+          const img = $('preview-img');
+          const bbox = previewOcrLayout && previewOcrLayout.bbox;
+          if (!img || !img.src || !bbox || !bbox.w) return;
+          const master = drawImageToCanvas(img);
+          const masterData = master.getContext('2d').getImageData(0, 0, master.width, master.height);
+          layoutPreviewOverlay();
+          layoutGridCells();
+          snapGridCellsToDetectedCards(masterData, bbox);
+          layoutGridCells();
+          schedulePreviewRecalc();
+        });
+      }
+    }
+
+    initPreviewStageInteraction();
+    initPhotoPreviewToolbar();
+  </script>
+</body>
+</html>
